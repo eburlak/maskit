@@ -1,15 +1,33 @@
 {
   "name": "maskit",
-  "version": "3.0.2",
+  "version": "3.1.0",
   "scripts": {
     "dev": "webpack serve --mode=development",
     "build_app": "BUILD_TARGET='app' BUILD_TYPE='umd' webpack --mode=production",
     "build_package_commonjs2": "BUILD_TARGET='package' BUILD_TYPE='commonjs2' webpack --mode=production",
+    "build_package_module": "BUILD_TARGET='package' BUILD_TYPE='module' webpack --mode=production",
+    "build_package_types": "tsc -p tsconfig.types.json && node scripts/buildModuleTypes.js",
     "build_package_dist": "BUILD_TARGET='package' BUILD_TYPE='umd' webpack --mode=production",
-    "build_package": "npm run build_package_commonjs2 && npm run build_package_dist",
+    "build_package": "npm run build_package_commonjs2 && npm run build_package_module && npm run build_package_types && npm run build_package_dist",
     "build": "npm run build_app && npm run build_package"
   },
-  "keywords": ["input", "mask", "inputmask"],
+  "keywords": [
+    "input",
+    "mask",
+    "inputmask",
+    "input-mask",
+    "phone-mask",
+    "date-mask",
+    "credit-card",
+    "format",
+    "formatter",
+    "validation",
+    "cyrillic",
+    "javascript",
+    "typescript",
+    "vanilla",
+    "zero-dependency"
+  ],
   "author": "Evgeniy Burlak <e.brlk@ya.ru>",
   "license": "MIT",
   "repository": {
@@ -17,11 +35,30 @@
     "url": "git+https://github.com/eburlak/maskit.git"
   },
   "main": "package/bundle.js",
+  "module": "package/bundle.mjs",
+  "types": "package/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./package/index.d.mts",
+        "default": "./package/bundle.mjs"
+      },
+      "require": {
+        "types": "./package/index.d.ts",
+        "default": "./package/bundle.js"
+      },
+      "default": "./package/bundle.js"
+    },
+    "./package.json": "./package.json",
+    "./package/*": "./package/*"
+  },
+  "files": ["package"],
   "devDependencies": {
     "@babel/core": "^7.18.10",
     "@babel/preset-env": "^7.18.10",
     "autoprefixer": "^10.4.18",
     "babel-loader": "^8.2.5",
+    "burlak": "^3.0.2",
     "clean-webpack-plugin": "^4.0.0",
     "copy-webpack-plugin": "^11.0.0",
     "css-loader": "^6.7.1",
@@ -43,5 +80,5 @@
   },
   "homepage": "https://github.com/eburlak/maskit#readme",
   "dependencies": {},
-  "description": ""
+  "description": "Input mask for vanilla JavaScript: phone, date, credit card and custom patterns. Format and validate strings without an input. 1.4 kB, zero dependencies."
 }

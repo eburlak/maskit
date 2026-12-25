@@ -1,14 +1,15 @@
-enum EChartType {
-  PLAIN = 'plain',
-  DYNAMIC = 'dynamic',
-}
+import {
+  getFormatted,
+  getIsFilled,
+  getMatchingStart,
+  parseMask,
+  TChar,
+} from './mask';
 
-type TChar = {
-  type: EChartType;
-  value: string;
-};
+export { format, isValid } from './mask';
+export type { TChar } from './mask';
 
-type TOptions = {
+export type TOptions = {
   mask?: string;
   onInit?: (params: { instance: Maskit }) => void;
   onFilled?: (params: { instance: Maskit }) => void;
@@ -19,19 +20,10 @@ type TOptions = {
   resetOnBlurIfInvalid?: boolean;
 };
 
-const SPECIAL_CHARS = '?+-()[]{}.,\\/-=_~`|\'" ';
-
-const MASK_PATTERNS = {
-  '0': /^[0-9]+$/,
-  A: /^[A-Za-zА-Яа-я]+$/,
-  Ы: /^[А-Яа-я]+$/,
-} as const;
-
 export default class Maskit {
   input: HTMLInputElement;
   value: string = '';
   mask: TChar[] = [];
-  filled: boolean = false;
   options: TOptions;
 
   constructor(input: HTMLInputElement, options: TOptions = {}) {
@@ -46,148 +38,30 @@ export default class Maskit {
     this.input.value = '';
 
     if (options.mask) {
-      this.mask = this.getMask(options.mask);
+      this.mask = parseMask(options.mask);
     }
 
     this.init();
   }
 
-  private getMask(mask: string): TChar[] {
-    const result: TChar[] = [];
-
-    for (let i = 0; i < mask.length; i++) {
-      if (mask[i] === '{' && mask[i + 2] === '}') {
-        result.push({
-          type: EChartType.PLAIN,
-          value: mask[i + 1],
-        });
-
-        i += 2;
-
-        continue;
-      }
-
-      if (SPECIAL_CHARS.includes(mask[i])) {
-        result.push({
-          type: EChartType.PLAIN,
-          value: mask[i],
-        });
-      } else {
-        result.push({
-          type: EChartType.DYNAMIC,
-          value: mask[i],
-        });
-      }
-    }
-
-    return result;
-  }
-
-  private checkMaskChar(
-    char: string,
-    index: number,
-    maskInc: () => void,
-  ): string {
-    const maskChar = this.mask[index];
-    let result = '';
-
-    if (!maskChar) {
-      return result;
-    }
-
-    if (maskChar.type === EChartType.PLAIN) {
-      result += maskChar.value;
-      result += this.checkMaskChar(char, index + 1, maskInc);
-    } else if (maskChar.type === EChartType.DYNAMIC) {
-      const pattern =
-        MASK_PATTERNS[maskChar.value as keyof typeof MASK_PATTERNS];
-
-      if (pattern && pattern.test(char)) {
-        result += char;
-      }
-    }
-
-    if (result.length) {
-      maskInc();
-    }
-
-    return result;
-  }
-
-  private checkMask(value: string): string {
-    if (!this.mask.length) {
-      return value;
-    }
-
-    let nextValue = '';
-    let maskIndex = 0;
-
-    for (let i = 0; i < value.length; i++) {
-      if (!this.mask[maskIndex]) {
-        break;
-      }
-
-      const char = value[i];
-      const maskChar = this.mask[maskIndex];
-
-      if (char === maskChar.value) {
-        nextValue += char;
-        maskIndex++;
-      } else {
-        nextValue += this.checkMaskChar(char, maskIndex, () => {
-          maskIndex++;
-        });
-      }
-    }
-
-    return nextValue;
-  }
-
-  private prepareAndSetValue(): string {
+  private prepareAndSetValue() {
     if (!this.value) {
       return;
     }
 
-    let nextValue = '';
-
-    for (let i = 0; i < this.value.length; i++) {
-      const maskChar = this.mask[i];
-      if (!maskChar) break;
-
-      const char = this.value[i];
-
-      if (maskChar.type === 'plain') {
-        if (maskChar.value === char) {
-          nextValue += char;
-        } else {
-          break;
-        }
-      } else if (maskChar.type === 'dynamic') {
-        const pattern =
-          MASK_PATTERNS[maskChar.value as keyof typeof MASK_PATTERNS];
-        if (pattern && pattern.test(char)) {
-          nextValue += char;
-        } else {
-          break;
-        }
-      }
-    }
-
-    this.setValue(nextValue);
+    this.setValue(getMatchingStart(this.value, this.mask));
   }
 
   public setMask(mask: string): void {
-    this.mask = this.getMask(mask);
+    this.mask = parseMask(mask);
     this.prepareAndSetValue();
   }
 
   private onFilled(): void {
-    this.filled = true;
     this.options.onFilled?.({ instance: this });
   }
 
   private offFilled(): void {
-    this.filled = false;
     this.options.offFilled?.({ instance: this });
   }
 
@@ -223,7 +97,7 @@ export default class Maskit {
 
     this.options.onChange?.({ instance: this });
 
-    if (value.length === this.mask.length) {
+    if (this.isFilled()) {
       this.onFilled();
     } else {
       this.offFilled();
@@ -248,7 +122,7 @@ export default class Maskit {
         }
       }
 
-      this.setValue(this.checkMask(value));
+      this.setValue(getFormatted(value, this.mask));
     });
   }
 
@@ -271,7 +145,11 @@ export default class Maskit {
     return this.value;
   }
 
+  public get filled(): boolean {
+    return this.isFilled();
+  }
+
   public isFilled(): boolean {
-    return this.filled;
+    return getIsFilled(this.value, this.mask);
   }
 }

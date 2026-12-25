@@ -1,9 +1,14 @@
 {
   "compilerOptions": {
-    "module": "es6",
-    "jsx": "react",
-    "allowJs": true,
-    "moduleResolution": "node",
     "target": "ES2017",
-  }
+    "module": "ES2020",
+    "moduleResolution": "bundler",
+    "lib": ["ES2017", "DOM", "DOM.Iterable"],
+    "types": [],
+    "strict": true,
+    "skipLibCheck": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
 }

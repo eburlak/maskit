@@ -2,7 +2,10 @@ const path = require('path');
 const webpack = require('webpack');
 
 const { CleanWebpackPlugin } = require('clean-webpack-plugin');
+const CopyWebpackPlugin = require('copy-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
+
+const { version } = require('./package.json');
 
 const isProduction = process.argv.some((arg) => arg.includes('production'));
 
@@ -10,14 +13,21 @@ const ROOT_DIR = __dirname;
 const buildType = process.env.BUILD_TYPE || 'umd';
 const buildTarget = process.env.BUILD_TARGET || 'app';
 
-const plugins = [new CleanWebpackPlugin()];
+const isModule = buildType === 'module';
+
+const plugins = [];
+
+if (isProduction && !isModule) {
+  plugins.push(new CleanWebpackPlugin());
+}
 
 if (buildTarget == 'app') {
   plugins.push(
-    new webpack.HotModuleReplacementPlugin(),
+    new webpack.DefinePlugin({ VERSION: JSON.stringify(version) }),
+    new CopyWebpackPlugin({ patterns: ['./assets/preview.png'] }),
     new HtmlWebpackPlugin({
       template: './src/app/index.html',
-      title: 'maskit',
+      title: 'maskit - input mask for vanilla JavaScript',
       rootUrl: '/',
     })
   );
@@ -41,10 +51,11 @@ module.exports = {
           : '/package'
         : '/docs'
     ),
-    filename: 'bundle.js',
+    filename: isModule ? 'bundle.mjs' : 'bundle.js',
     libraryTarget: buildType,
     publicPath: isProduction ? './' : '/',
   },
+  experiments: { outputModule: isModule },
   devtool: 'source-map',
   module: {
     rules: [
@@ -73,6 +84,7 @@ module.exports = {
               },
             },
           },
+          { loader: 'sass-loader', options: { api: 'modern' } },
         ],
       },
     ],
