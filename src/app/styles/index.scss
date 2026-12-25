@@ -211,6 +211,7 @@ body {
   width: var(--page-width, 100vw);
   translate: -50% 0;
   border-top: var(--dashed);
+  background-color: var(--background);
 }
 
 .tape-caption {
